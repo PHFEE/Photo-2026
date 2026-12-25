@@ -54,6 +54,15 @@
   --scrim: rgba(6, 5, 4, .88);
   --shadow-photo: 0 18px 48px -18px rgba(0, 0, 0, .8), 0 4px 14px rgba(0, 0, 0, .45);
   --shadow-photo-hover: 0 34px 80px -24px rgba(0, 0, 0, .9), 0 10px 28px rgba(0, 0, 0, .55);
+  /* Warm halo that blooms around a hovered photograph: hairline rim, tight glow, wide bloom, downward cast. */
+  --photo-halo-rim: rgba(255, 222, 176, .62);
+  --photo-halo-wide: rgba(236, 178, 108, .36);
+  --photo-halo-cast: rgba(226, 154, 78, .24);
+  --photo-halo:
+    0 0 0 1px var(--photo-halo-rim),
+    0 0 14px 1px var(--photo-halo-rim),
+    0 0 46px 8px var(--photo-halo-wide),
+    0 18px 66px 6px var(--photo-halo-cast);
   --focus-ring: #f2d7ae;
   --selection: rgba(217, 179, 130, .35);
   --grain-opacity: .055;
@@ -82,6 +91,10 @@
   --scrim-l: rgba(28, 22, 17, .84);
   --shadow-photo-l: 0 16px 38px -18px rgba(46, 32, 18, .35), 0 3px 10px rgba(46, 32, 18, .12);
   --shadow-photo-hover-l: 0 32px 64px -24px rgba(46, 32, 18, .45), 0 8px 22px rgba(46, 32, 18, .18);
+  /* On the light gallery wall the same halo reads as golden-hour warmth instead of light on black. */
+  --photo-halo-rim-l: rgba(216, 148, 62, .82);
+  --photo-halo-wide-l: rgba(228, 158, 72, .42);
+  --photo-halo-cast-l: rgba(190, 118, 46, .28);
   --focus-ring-l: #1c5d99;
   --selection-l: rgba(133, 85, 29, .22);
   --grain-opacity-l: .035;
@@ -108,6 +121,9 @@ html[data-theme="light"] {
   --scrim: var(--scrim-l);
   --shadow-photo: var(--shadow-photo-l);
   --shadow-photo-hover: var(--shadow-photo-hover-l);
+  --photo-halo-rim: var(--photo-halo-rim-l);
+  --photo-halo-wide: var(--photo-halo-wide-l);
+  --photo-halo-cast: var(--photo-halo-cast-l);
   --focus-ring: var(--focus-ring-l);
   --selection: var(--selection-l);
   --grain-opacity: var(--grain-opacity-l);
@@ -306,6 +322,65 @@ html[data-theme="light"] .theme-btn .i-moon { display: none; }
 .btn--primary { background: #f3e3cd; color: #20130c; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .55); }
 .btn--primary:hover { background: #fff5e5; box-shadow: 0 14px 36px -10px rgba(0, 0, 0, .65); }
 
+/* ---------- Opening button · pointer-led micro-interaction ----------
+   A dark drop of ink grows from wherever the pointer enters until it fills the pill;
+   the label rolls up to its second line and the arrow slides in. Leaving lets the ink
+   shrink back to that same point. Keyboard focus warms it from the centre, and touch
+   presses send a ripple out from the fingertip. Still an ordinary link to #gallery. */
+.enter-btn {
+  --enter-w: 204px; --enter-h: 58px;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--enter-w); height: var(--enter-h); padding: 0; border: 0; border-radius: 999px;
+  background: #f3e3cd; color: #20130c; overflow: hidden; isolation: isolate;
+  font-size: 15px; font-weight: 650; letter-spacing: .08em; line-height: 1.3;
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, .62), 0 0 0 1px rgba(255, 244, 227, .25) inset;
+  transition: transform .42s var(--ease-out), box-shadow .42s var(--ease-out), color .3s ease;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.enter-btn:active { transform: scale(.965); }
+.enter-btn:focus-visible { outline-offset: 5px; border-radius: 999px; }
+
+/* the ink drop that grows from the pointer (or the centre on keyboard focus) */
+.enter-btn__ink {
+  position: absolute; z-index: 0; left: var(--enter-x, 50%); top: var(--enter-y, 50%);
+  width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: #1a1208; transform: scale(0); opacity: 0; pointer-events: none;
+  transition: transform .62s cubic-bezier(.25, .46, .45, .94), opacity .3s ease;
+}
+.enter-btn.is-hot .enter-btn__ink { transform: scale(var(--enter-grow, 44)); opacity: 1; }
+
+/* the two-line rolling label: 「走进画廊」 rolls out, 「三十二帧在等你」 rolls in */
+.enter-btn__label { position: relative; z-index: 1; display: block; height: 1.3em; line-height: 1.3; overflow: hidden; }
+.enter-btn__track { display: flex; flex-direction: column; transition: transform .58s var(--ease-out); }
+.enter-btn__track > span { display: block; height: 1.3em; line-height: 1.3; white-space: nowrap; }
+.enter-btn__track > span:last-child { color: #f6e3c6; }
+.enter-btn.is-hot .enter-btn__track { transform: translateY(-1.3em); }
+
+/* the arrow that slides in from the left, drawn in warm cream on the dark ink */
+.enter-btn__arrow {
+  position: relative; z-index: 1; display: inline-flex; align-items: center;
+  width: 0; height: 18px; margin-left: 0; overflow: hidden;
+  opacity: 0; transform: translateX(-10px);
+  transition: width .52s var(--ease-out), margin-left .52s var(--ease-out), opacity .32s ease, transform .52s var(--ease-out);
+}
+.enter-btn__arrow svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.enter-btn.is-hot .enter-btn__arrow { width: 18px; margin-left: 10px; opacity: 1; transform: none; }
+.enter-btn.is-hot { color: #f6e3c6; box-shadow: 0 20px 44px -12px rgba(0, 0, 0, .72), 0 0 0 1px rgba(255, 244, 227, .18) inset; }
+
+/* touch ripple from the fingertip */
+.enter-btn__ripple {
+  position: absolute; z-index: 0; left: var(--enter-x, 50%); top: var(--enter-y, 50%);
+  width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: rgba(26, 18, 8, .32); transform: scale(0); opacity: 0; pointer-events: none;
+}
+.enter-btn.is-rippling .enter-btn__ripple { animation: enterRipple .7s var(--ease-out) both; }
+@keyframes enterRipple { 0% { transform: scale(0); opacity: .85; } 100% { transform: scale(46); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .enter-btn__ink, .enter-btn__track, .enter-btn__arrow { transition: none !important; }
+  .enter-btn.is-rippling .enter-btn__ripple { animation: none !important; }
+}
+
 /* Entrance choreography — only on the hero, cancellable by reduced motion */
 .hero .reveal-up { opacity: 0; transform: translateY(26px); animation: riseIn 1.05s var(--ease-out) both; animation-delay: var(--d, 0ms); }
 .hero__title .line > span { transform: translateY(105%); animation: titleIn 1.25s var(--ease-out) both; animation-delay: var(--d, 0ms); }
@@ -390,7 +465,8 @@ main { position: relative; }
   background: var(--bg-inset);
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-photo);
-  transition: box-shadow var(--dur-mid) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  /* A slightly longer, softer curve for the shadow so the halo blooms in and out gently. */
+  transition: box-shadow .52s var(--ease-out), transform var(--dur-slow) var(--ease-out);
 }
 /* Thumbnails always show the whole frame. The image keeps its own proportions,
    is never taller or wider than its frame, and is never cropped or covered. */
@@ -400,8 +476,20 @@ main { position: relative; }
   background: transparent;
   transition: filter var(--dur-mid) var(--ease-soft);
 }
-.card__button:hover .card__frame { box-shadow: var(--shadow-photo-hover); }
-.card__button:hover .card__img { filter: brightness(1.045); }
+/* Hovering a photograph lights a soft warm halo around its frame: a hairline rim that
+   hugs the edge and a wide amber bloom that fades into the wall. The light lives only
+   in box-shadow, so the picture is never cropped, covered or re-laid out, and nothing
+   moves. Fine pointers only: touch screens keep the quiet resting shadow. Keyboard
+   focus earns the same halo so the feedback is not mouse-only. */
+@media (hover: hover) {
+  .card__button:hover .card__frame { box-shadow: var(--photo-halo), var(--shadow-photo-hover); }
+  .card__button:hover .card__img { filter: brightness(1.045); }
+  /* Hybrid laptops: a finger tap can leave :hover stuck on the tapped card. While the
+     last input was touch (html.is-touch, set in script), fall back to the resting shadow
+     so the halo only ever answers a mouse or trackpad. */
+  html.is-touch .card__button:hover .card__frame { box-shadow: var(--shadow-photo); }
+}
+.card__button:focus-visible .card__frame { box-shadow: var(--photo-halo), var(--shadow-photo-hover); }
 .card__button:active .card__frame { transform: scale(.988); }
 
 /* Hover overlay: a small circular magnifier badge pinned to the corner of the whole
@@ -422,8 +510,7 @@ main { position: relative; }
 .card__zoom svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .card__meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 13px; }
-.card__id { display: inline-flex; align-items: baseline; gap: 9px; min-width: 0; }
-.card__num { font-family: var(--font-display); font-size: 17px; line-height: 1; color: var(--accent); font-variant-numeric: lining-nums; letter-spacing: .02em; }
+.card__id { display: inline-flex; align-items: baseline; min-width: 0; }
 .card__title { font-size: 13px; color: var(--fg); letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card__date { font-size: 12px; color: var(--fg-tertiary); letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .card.is-new { animation: cardIn .62s var(--ease-out) both; animation-delay: var(--d, 0ms); }
@@ -467,9 +554,6 @@ html[data-theme="light"] .lightbox { background: #12100d; }
 .lightbox__brand { display: flex; align-items: center; gap: 12px; color: rgba(245, 236, 223, .88); font-size: 12px; letter-spacing: .16em; }
 .lightbox__brand img { height: 24px; width: auto; opacity: .92; }
 .lightbox__brand .sep { width: 1px; height: 14px; background: rgba(245, 236, 223, .3); }
-.lightbox__count { font-variant-numeric: tabular-nums; color: rgba(245, 236, 223, .9); font-size: 13px; letter-spacing: .08em; }
-.lightbox__count b { font-family: var(--font-display); font-weight: 500; font-size: 22px; color: #fbf1e2; margin-right: 2px; }
-.lightbox__count .total { color: rgba(245, 236, 223, .6); }
 .lightbox__tools { display: flex; align-items: center; gap: 6px; }
 .lb-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -518,7 +602,6 @@ html[data-theme="light"] .lightbox { background: #12100d; }
 .lightbox__bottom { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px clamp(18px, 4vw, 48px) max(18px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(245, 236, 223, .1); background: rgba(10, 8, 7, .5); }
 .lb-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 28px; flex-wrap: wrap; }
 .lb-caption__main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; min-width: 0; }
-.lb-caption__num { font-family: var(--font-display); font-size: 24px; line-height: 1; color: #efc998; font-variant-numeric: lining-nums; }
 .lb-caption__title { font-family: var(--font-cn-serif); font-size: clamp(19px, 1.8vw, 24px); font-weight: 500; letter-spacing: .06em; color: #fbf2e6; }
 .lb-caption__file { font-family: var(--font-mono); font-size: 11px; color: rgba(245, 236, 223, .58); letter-spacing: .02em; overflow-wrap: anywhere; }
 .lb-strip { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -554,12 +637,9 @@ html[data-theme="light"] .lightbox { background: #12100d; }
   :root { --header-h: 62px; --brand-mark-h: 42px; }
   .gallery { --col-gap: 14px; --row-gap: 30px; }
   .card__meta { padding-top: 10px; gap: 6px; flex-wrap: wrap; }
-  .card__num { font-size: 15px; }
   .card__title { font-size: 12.5px; }
   .card__date { font-size: 11px; }
   .card__overlay { display: none; }
-  .card__button:hover .card__img { filter: none; }
-  .card__button:hover .card__frame { box-shadow: var(--shadow-photo); }
   .icon-btn { width: 44px; height: 44px; }
   .brand { gap: 10px; }
   .controls__row { align-items: flex-start; }
@@ -574,6 +654,7 @@ html[data-theme="light"] .lightbox { background: #12100d; }
     linear-gradient(180deg, rgba(12, 5, 5, .9) 0%, rgba(12, 5, 5, .55) 9%, rgba(12, 5, 5, .08) 24%, rgba(10, 4, 4, 0) 36%, rgba(10, 4, 4, 0) 66%, rgba(10, 4, 4, .42) 84%, rgba(10, 4, 4, .56) 100%),
     linear-gradient(90deg, rgba(12, 5, 5, .8) 0%, rgba(12, 5, 5, .6) 46%, rgba(12, 5, 5, .22) 100%); }
   .btn { min-height: 48px; padding: 0 20px; }
+  .enter-btn { --enter-w: 196px; --enter-h: 56px; }
   .intro__facts li { padding-right: 14px; margin-right: 14px; }
   .intro__facts b { font-size: 21px; }
   .colophon__lead { grid-template-columns: 1fr; align-items: start; }
@@ -703,7 +784,14 @@ html[data-theme="light"] .lightbox { background: #12100d; }
         </h1>
         <p class="hero__sub reveal-up" style="--d:680ms"><span>2026</span><span class="rule" aria-hidden="true"></span><span class="cn-serif">三十二帧，光影入册。</span></p>
         <div class="hero__actions reveal-up" style="--d:800ms">
-          <a class="btn btn--primary" href="#gallery">走进画廊 <svg aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+          <a class="enter-btn" id="enterBtn" href="#gallery">
+            <span class="enter-btn__ink" aria-hidden="true"></span>
+            <span class="enter-btn__ripple" aria-hidden="true"></span>
+            <span class="enter-btn__label">
+              <span class="enter-btn__track"><span>走进画廊</span><span aria-hidden="true">三十二帧在等你</span></span>
+            </span>
+            <span class="enter-btn__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+          </a>
         </div>
       </div>
     </div>
@@ -786,7 +874,6 @@ html[data-theme="light"] .lightbox { background: #12100d; }
       <span class="lb-brand-text">2026 摄影作品集</span>
     </div>
     <div class="lightbox__tools">
-      <span class="lightbox__count" aria-live="polite" aria-atomic="true"><b id="lbIndex">01</b><span class="total"> / <span id="lbTotal">32</span></span></span>
       <button class="lb-btn" id="lbZoom" type="button" aria-label="放大查看" aria-pressed="false" title="放大查看（Z）"><svg aria-hidden="true"><use id="lbZoomIcon" href="#i-zoom-in"></use></svg></button>
       <button class="lb-btn lb-btn--circle" id="lbClose" type="button" aria-label="关闭大图，返回画廊" title="关闭（Esc）"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
@@ -802,7 +889,6 @@ html[data-theme="light"] .lightbox { background: #12100d; }
   <div class="lightbox__bottom">
     <div class="lb-caption">
       <div class="lb-caption__main">
-        <span class="lb-caption__num num" id="lbNum">01</span>
         <span class="lb-caption__title" id="lbTitle"></span>
       </div>
       <span class="lb-caption__file" id="lbFile"></span>
@@ -836,7 +922,6 @@ html[data-theme="light"] .lightbox { background: #12100d; }
   var root = document.documentElement;
   var $ = function (s, ctx) { return (ctx || document).querySelector(s); };
   var $$ = function (s, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(s)); };
-  var pad = function (n) { return String(n).padStart(2, "0"); };
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var mobileQuery = window.matchMedia("(max-width: 680px)");
   var THEME_KEY = "phfe-portfolio-theme";
@@ -887,6 +972,79 @@ html[data-theme="light"] .lightbox { background: #12100d; }
   heroImg.alt = "";
   root.classList.add("js");
 
+  /* ---------- Opening button · micro-interaction ----------
+     Pointer enters: ink grows from that exact point, label rolls, arrow slides in.
+     Pointer leaves: everything folds back toward the same origin. Keyboard focus
+     warms it from the centre; touch presses ripple from the fingertip and cool down
+     on release. The anchor keeps its native smooth scroll to the gallery. */
+  (function initEnterButton() {
+    var btn = $("#enterBtn");
+    if (!btn) return;
+    var hot = false, coolTimer = null;
+
+    function setOrigin(x, y) {
+      var r = btn.getBoundingClientRect();
+      var cx = x - r.left, cy = y - r.top;
+      btn.style.setProperty("--enter-x", cx.toFixed(1) + "px");
+      btn.style.setProperty("--enter-y", cy.toFixed(1) + "px");
+      // Radius that certainly covers the farthest corner of the pill.
+      var dx = Math.max(cx, r.width - cx), dy = Math.max(cy, r.height - cy);
+      btn.style.setProperty("--enter-grow", String(Math.ceil(Math.sqrt(dx * dx + dy * dy) / 6 + 2)));
+    }
+    function heat(on, x, y) {
+      if (on === hot) return;
+      hot = on;
+      if (on && typeof x === "number") setOrigin(x, y);
+      btn.classList.toggle("is-hot", on);
+    }
+    function coolTouch() {
+      if (!hot) return;
+      clearTimeout(coolTimer);
+      coolTimer = setTimeout(function () {
+        btn.classList.remove("is-hot", "is-rippling");
+        hot = false;
+      }, 360);
+    }
+
+    // Mouse / stylus: the whole heat-up happens on enter; leaving cools it down.
+    btn.addEventListener("pointerenter", function (e) {
+      if (e.pointerType === "touch") return;
+      clearTimeout(coolTimer);
+      heat(true, e.clientX, e.clientY);
+    });
+    btn.addEventListener("pointerleave", function (e) {
+      if (e.pointerType === "touch") return;
+      clearTimeout(coolTimer);
+      heat(false);
+    });
+
+    // Touch: press = ripple from the fingertip + warm state; release restores.
+    btn.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
+      clearTimeout(coolTimer);
+      setOrigin(e.clientX, e.clientY);
+      btn.classList.remove("is-rippling");
+      void btn.offsetWidth;
+      btn.classList.add("is-rippling", "is-hot");
+      hot = true;
+    });
+    btn.addEventListener("pointerup", coolTouch);
+    btn.addEventListener("pointercancel", coolTouch);
+
+    // Keyboard: focus-visible warms the button from its centre, blur cools it down.
+    btn.addEventListener("focus", function () {
+      if (!btn.matches(":focus-visible")) return;
+      var r = btn.getBoundingClientRect();
+      clearTimeout(coolTimer);
+      heat(true, r.left + r.width / 2, r.top + r.height / 2);
+    });
+    btn.addEventListener("blur", function () {
+      clearTimeout(coolTimer);
+      btn.classList.remove("is-rippling");
+      heat(false);
+    });
+  })();
+
   /* ---------- Gallery model ----------
      Every thumbnail shows the complete, uncropped photograph at its own aspect ratio:
      no fixed landscape/tall frames, no object-fit: cover, no focal-point cropping.
@@ -926,7 +1084,7 @@ html[data-theme="light"] .lightbox { background: #12100d; }
     btn.type = "button";
     btn.className = "card__button";
     btn.setAttribute("aria-haspopup", "dialog");
-    btn.setAttribute("aria-label", "查看大图：" + pad(p.id) + " · " + p.title);
+    btn.setAttribute("aria-label", "查看大图：" + p.title);
     var frame = document.createElement("span");
     frame.className = "card__frame";
     var img = document.createElement("img");
@@ -946,8 +1104,7 @@ html[data-theme="light"] .lightbox { background: #12100d; }
     btn.appendChild(frame);
     var meta = document.createElement("span");
     meta.className = "card__meta";
-    meta.innerHTML = '<span class="card__id"><span class="card__num num"></span><span class="card__title"></span></span><span class="card__date num"></span>';
-    $(".card__num", meta).textContent = pad(p.id);
+    meta.innerHTML = '<span class="card__id"><span class="card__title"></span></span><span class="card__date num"></span>';
     $(".card__title", meta).textContent = p.title;
     $(".card__date", meta).textContent = p.modifiedLabel;
     btn.appendChild(meta);
@@ -1051,6 +1208,19 @@ html[data-theme="light"] .lightbox { background: #12100d; }
   }
   buildGallery();
 
+  /* ---------- Hover halo · mouse-only courtesy on hybrid touch laptops ----------
+     A finger tap can leave :hover parked on the tapped card. Remember whether the last
+     pointer was a finger; CSS drops the halo back to the resting shadow until a real
+     mouse or trackpad moves again. Pure bookkeeping: one class on <html>. */
+  (function trackPointerKind() {
+    root.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch") root.classList.add("is-touch");
+    }, true);
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "mouse" && root.classList.contains("is-touch")) root.classList.remove("is-touch");
+    }, { passive: true, capture: true });
+  })();
+
   /* ---------- Thumbnail loading ----------
      The page carries 32 photographs as embedded data, so every image that gets
      an src is decoded by the webview and kept in memory. Attaching the source
@@ -1076,7 +1246,7 @@ html[data-theme="light"] .lightbox { background: #12100d; }
 
   /* ---------- Lightbox ---------- */
   var lb = $("#lightbox"), lbImg = $("#lbImg"), lbStage = $("#lbStage"), lbLoader = $("#lbLoader");
-  var lbIndex = $("#lbIndex"), lbNum = $("#lbNum"), lbTitle = $("#lbTitle"), lbFile = $("#lbFile"), lbMeta = $("#lbMeta");
+  var lbTitle = $("#lbTitle"), lbFile = $("#lbFile"), lbMeta = $("#lbMeta");
   var lbPrev = $("#lbPrev"), lbNext = $("#lbNext"), lbZoom = $("#lbZoom"), lbZoomIcon = $("#lbZoomIcon"), lbClose = $("#lbClose");
   var viewer = { list: [], i: 0, open: false, trigger: null, token: 0, zoomed: false };
   var preloadCache = new Map();
@@ -1099,8 +1269,6 @@ html[data-theme="light"] .lightbox { background: #12100d; }
     lbNext.setAttribute("aria-label", len > 1 ? "下一张作品" : "没有下一张");
     lbPrev.title = len > 1 ? "上一张（←）" : "当前筛选只有这一帧";
     lbNext.title = len > 1 ? "下一张（→）" : "当前筛选只有这一帧";
-    // The counter reflects position inside the current viewing set (filtered or full).
-    lbTotal.textContent = pad(len);
   }
 
   function setZoom(on, anchor) {
@@ -1143,8 +1311,6 @@ html[data-theme="light"] .lightbox { background: #12100d; }
     var p = viewer.list[viewer.i];
     var token = ++viewer.token;
     setZoom(false);
-    lbIndex.textContent = pad(viewer.i + 1);
-    lbNum.textContent = pad(p.id);
     lbTitle.textContent = p.title;
     lbFile.textContent = p.file;
     lbFile.title = "原始文件：" + p.file;
@@ -1153,7 +1319,7 @@ html[data-theme="light"] .lightbox { background: #12100d; }
       if (idx) { var d = document.createElement("span"); d.className = "dot"; lbMeta.appendChild(d); }
       var s = document.createElement("span"); s.textContent = txt; lbMeta.appendChild(s);
     });
-    lbImg.alt = pad(p.id) + " · " + p.title;
+    lbImg.alt = p.title;
     lbImg.classList.remove("is-switching");
     lbLoader.classList.add("is-on");
     // Two embedded sizes only: the 1600px gallery frame is also the viewer image.
